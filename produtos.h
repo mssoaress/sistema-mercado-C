@@ -20,7 +20,4 @@ int buscarProdutoPorId(int id);
 void editarProduto(int id);
 void removerProduto(int id);
 
-void lerTexto(char *destino, int tamanho);
-int lerInteiro(const char *mensagem);
-
 #endif

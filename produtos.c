@@ -1,73 +1,15 @@
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "produtos.h"
+#include "entrada.h"
 
 static Produto produtos[MAX_PRODUTOS];
 static int totalProdutos = 0;
 static int proximoId = 1;
 
-void lerTexto(char *destino, int tamanho)
-{
-    if (fgets(destino, tamanho, stdin) == NULL)
-    {
-        printf("\nEntrada encerrada.\n");
-        exit(0);
-    }
-
-    size_t fim = strcspn(destino, "\n");
-    if (destino[fim] == '\n')
-    {
-        destino[fim] = '\0';
-    }
-    else
-    {
-        /* texto maior que o campo: descarta o resto da linha */
-        int c;
-        while ((c = getchar()) != '\n' && c != EOF)
-            ;
-    }
-}
-
-int lerInteiro(const char *mensagem)
-{
-    char linha[32];
-    int valor;
-
-    while (1)
-    {
-        printf("%s", mensagem);
-        lerTexto(linha, sizeof(linha));
-        if (sscanf(linha, "%d", &valor) == 1)
-            return valor;
-        printf("Valor invalido, digite um numero inteiro.\n");
-    }
-}
-
-static float lerPreco(const char *mensagem)
-{
-    char linha[32];
-    float valor;
-
-    while (1)
-    {
-        printf("%s", mensagem);
-        lerTexto(linha, sizeof(linha));
-        if (sscanf(linha, "%f", &valor) == 1 && valor > 0)
-            return valor;
-        printf("Preco invalido, digite um valor maior que zero.\n");
-    }
-}
-
 static void lerDadosProduto(Produto *p)
 {
-    do
-    {
-        printf("Nome: ");
-        lerTexto(p->nome, TAM_NOME);
-    } while (strlen(p->nome) == 0);
-
-    p->preco = lerPreco("Preco: ");
+    lerTextoObrigatorio("Nome: ", p->nome, TAM_NOME);
+    p->preco = lerValorPositivo("Preco: ");
     p->idFornecedor = lerInteiro("ID do fornecedor: ");
 
     printf("Categoria: ");

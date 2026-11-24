@@ -1,19 +1,21 @@
 #include <stdio.h>
 #include "produtos.h"
+#include "funcionarios.h"
+#include "entrada.h"
 
-int main(void)
+static void menuProdutos(void)
 {
     int opcao;
 
     do
     {
-        printf("\n===== SISTEMA DE MERCADO =====\n");
+        printf("\n----- PRODUTOS -----\n");
         printf("1 - Cadastrar produto\n");
         printf("2 - Listar produtos\n");
         printf("3 - Buscar produto\n");
         printf("4 - Editar produto\n");
         printf("5 - Remover produto\n");
-        printf("0 - Sair\n");
+        printf("0 - Voltar\n");
 
         opcao = lerInteiro("Opcao: ");
 
@@ -39,6 +41,82 @@ int main(void)
             break;
         case 5:
             removerProduto(lerInteiro("ID do produto: "));
+            break;
+        case 0:
+            break;
+        default:
+            printf("Opcao invalida.\n");
+        }
+    } while (opcao != 0);
+}
+
+static void menuFuncionarios(void)
+{
+    int opcao;
+
+    do
+    {
+        printf("\n----- FUNCIONARIOS -----\n");
+        printf("1 - Cadastrar funcionario\n");
+        printf("2 - Listar funcionarios\n");
+        printf("3 - Buscar funcionario\n");
+        printf("4 - Editar funcionario\n");
+        printf("5 - Remover funcionario\n");
+        printf("0 - Voltar\n");
+
+        opcao = lerInteiro("Opcao: ");
+
+        switch (opcao)
+        {
+        case 1:
+            cadastrarFuncionario();
+            break;
+        case 2:
+            listarFuncionarios();
+            break;
+        case 3:
+        {
+            int id = lerInteiro("ID do funcionario: ");
+            if (buscarFuncionarioPorId(id) == -1)
+                printf("Funcionario nao encontrado.\n");
+            else
+                printf("Funcionario %d encontrado.\n", id);
+            break;
+        }
+        case 4:
+            editarFuncionario(lerInteiro("ID do funcionario: "));
+            break;
+        case 5:
+            removerFuncionario(lerInteiro("ID do funcionario: "));
+            break;
+        case 0:
+            break;
+        default:
+            printf("Opcao invalida.\n");
+        }
+    } while (opcao != 0);
+}
+
+int main(void)
+{
+    int opcao;
+
+    do
+    {
+        printf("\n===== SISTEMA DE MERCADO =====\n");
+        printf("1 - Produtos\n");
+        printf("2 - Funcionarios\n");
+        printf("0 - Sair\n");
+
+        opcao = lerInteiro("Opcao: ");
+
+        switch (opcao)
+        {
+        case 1:
+            menuProdutos();
+            break;
+        case 2:
+            menuFuncionarios();
             break;
         case 0:
             printf("Saindo...\n");
