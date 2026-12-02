@@ -1,7 +1,10 @@
 #include <stdio.h>
 #include "produtos.h"
 #include "funcionarios.h"
+#include "fornecedores.h"
 #include "entrada.h"
+#include "estoque.h"
+#include "vendas.h"
 
 static void menuProdutos(void)
 {
@@ -97,6 +100,10 @@ static void menuFuncionarios(void)
     } while (opcao != 0);
 }
 
+/* menuFornecedores() -> fornecedores.c
+   menuEstoque()      -> estoque.c
+   menuVendas()       -> vendas.c      */
+
 int main(void)
 {
     int opcao;
@@ -106,6 +113,9 @@ int main(void)
         printf("\n===== SISTEMA DE MERCADO =====\n");
         printf("1 - Produtos\n");
         printf("2 - Funcionarios\n");
+        printf("3 - Fornecedores\n");
+        printf("4 - Estoque\n");
+        printf("5 - Vendas\n");
         printf("0 - Sair\n");
 
         opcao = lerInteiro("Opcao: ");
@@ -117,6 +127,15 @@ int main(void)
             break;
         case 2:
             menuFuncionarios();
+            break;
+        case 3:
+            menuFornecedores();
+            break;
+        case 4:
+            menuEstoque();
+            break;
+        case 5:
+            menuVendas();
             break;
         case 0:
             printf("Saindo...\n");
