@@ -17,6 +17,8 @@ typedef struct
 void cadastrarProduto(void);
 void listarProdutos(void);
 int buscarProdutoPorId(int id);
+float precoDoProduto(int id);
+int fornecedorTemProdutos(int idFornecedor);
 void editarProduto(int id);
 void removerProduto(int id);
 

@@ -1,5 +1,7 @@
 #include <stdio.h>
 #include "produtos.h"
+#include "fornecedores.h"
+#include "estoque.h"
 #include "entrada.h"
 
 static Produto produtos[MAX_PRODUTOS];
@@ -10,7 +12,12 @@ static void lerDadosProduto(Produto *p)
 {
     lerTextoObrigatorio("Nome: ", p->nome, TAM_NOME);
     p->preco = lerValorPositivo("Preco: ");
-    p->idFornecedor = lerInteiro("ID do fornecedor: ");
+    p->idFornecedor = lerInteiro("ID do fornecedor (0 se nao tiver): ");
+    while (p->idFornecedor != 0 && buscarFornecedorPorId(p->idFornecedor) == -1)
+    {
+        printf("Fornecedor nao encontrado.\n");
+        p->idFornecedor = lerInteiro("ID do fornecedor (0 se nao tiver): ");
+    }
 
     printf("Categoria: ");
     lerTexto(p->categoria, TAM_CATEGORIA);
@@ -65,6 +72,25 @@ int buscarProdutoPorId(int id)
     return -1;
 }
 
+/* retorna 1 se algum produto usa esse fornecedor */
+int fornecedorTemProdutos(int idFornecedor)
+{
+    for (int i = 0; i < totalProdutos; i++)
+    {
+        if (produtos[i].idFornecedor == idFornecedor)
+            return 1;
+    }
+    return 0;
+}
+
+float precoDoProduto(int id)
+{
+    int pos = buscarProdutoPorId(id);
+    if (pos == -1)
+        return 0;
+    return produtos[pos].preco;
+}
+
 void editarProduto(int id)
 {
     int pos = buscarProdutoPorId(id);
@@ -88,11 +114,18 @@ void removerProduto(int id)
         return;
     }
 
+    if (estoqueQuantidade(id) > 0)
+    {
+        printf("Nao da pra remover, o produto ainda tem estoque.\n");
+        return;
+    }
+
     for (int i = pos; i < totalProdutos - 1; i++)
     {
         produtos[i] = produtos[i + 1];
     }
     totalProdutos--;
+    estoqueRemoverProduto(id);
 
     printf("Produto removido.\n");
 }

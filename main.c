@@ -100,10 +100,6 @@ static void menuFuncionarios(void)
     } while (opcao != 0);
 }
 
-/* menuFornecedores() -> fornecedores.c
-   menuEstoque()      -> estoque.c
-   menuVendas()       -> vendas.c      */
-
 int main(void)
 {
     int opcao;

@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Executar C",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/bin/mercado",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "Compilar C",
+            "terminal": "integrated"
+        },
+        {
+            "name": "Executar C++",
+            "type": "lldb",
+            "request": "launch",
+            "program": "${workspaceFolder}/bin/CPP-${fileBasenameNoExtension}",
+            "args": [],
+            "cwd": "${fileDirname}",
+            "preLaunchTask": "Compilar C++",
+            "terminal": "integrated"
+        }
+    ]
+}

@@ -1,38 +1,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "fornecedores.h"
+#include "produtos.h"
 #include "entrada.h"
 
 static Fornecedor fornecedores[MAX_FORNECEDORES];
 static int totalFornecedores = 0;
 static int proximoId = 1;
-
-static void fornLerTexto(const char *msg, char *dest, size_t tam)
-{
-    printf("%s", msg);
-    if (fgets(dest, (int)tam, stdin) == NULL)
-    {
-        dest[0] = '\0';
-        return;
-    }
-    size_t len = strlen(dest);
-    if (len > 0 && dest[len - 1] == '\n')
-        dest[len - 1] = '\0';
-    else
-    {
-        int c;
-        while ((c = getchar()) != '\n' && c != EOF)
-            ;
-    }
-}
-
-int buscarFornecedorPorId(int id)
-{
-    for (int i = 0; i < totalFornecedores; i++)
-        if (fornecedores[i].ativo && fornecedores[i].id == id)
-            return i;
-    return -1;
-}
 
 void cadastrarFornecedor(void)
 {
@@ -42,89 +16,116 @@ void cadastrarFornecedor(void)
         return;
     }
 
-    Fornecedor f;
-    f.id = proximoId;
-    f.ativo = 1;
+    Fornecedor novo;
+    lerTextoObrigatorio("Nome: ", novo.nome, TAM_NOME_FORNECEDOR);
 
-    fornLerTexto("Nome: ", f.nome, sizeof f.nome);
-    if (f.nome[0] == '\0')
-    {
-        printf("O nome nao pode ser vazio.\n");
-        return;
-    }
-    fornLerTexto("CNPJ: ", f.cnpj, sizeof f.cnpj);
-    fornLerTexto("Telefone: ", f.telefone, sizeof f.telefone);
-    fornLerTexto("Email: ", f.email, sizeof f.email);
+    printf("CNPJ: ");
+    lerTexto(novo.cnpj, TAM_CNPJ);
 
-    fornecedores[totalFornecedores++] = f;
-    proximoId++;
-    printf("Fornecedor cadastrado com ID %d.\n", f.id);
+    printf("Telefone: ");
+    lerTexto(novo.telefone, TAM_TELEFONE);
+
+    printf("Email: ");
+    lerTexto(novo.email, TAM_EMAIL);
+
+    novo.id = proximoId++;
+
+    fornecedores[totalFornecedores] = novo;
+    totalFornecedores++;
+
+    printf("Fornecedor cadastrado com ID %d.\n", novo.id);
 }
 
 void listarFornecedores(void)
 {
-    int encontrados = 0;
+    if (totalFornecedores == 0)
+    {
+        printf("Nenhum fornecedor cadastrado.\n");
+        return;
+    }
 
-    printf("\n%-5s %-25s %-20s %-15s %s\n", "ID", "Nome", "CNPJ", "Telefone", "Email");
+    printf("\n%-4s %-25s %-20s %-15s %s\n", "ID", "Nome", "CNPJ", "Telefone", "Email");
     for (int i = 0; i < totalFornecedores; i++)
     {
-        if (!fornecedores[i].ativo)
-            continue;
-        printf("%-5d %-25s %-20s %-15s %s\n",
-               fornecedores[i].id, fornecedores[i].nome, fornecedores[i].cnpj,
-               fornecedores[i].telefone, fornecedores[i].email);
-        encontrados++;
+        printf("%-4d %-25s %-20s %-15s %s\n",
+               fornecedores[i].id,
+               fornecedores[i].nome,
+               fornecedores[i].cnpj,
+               fornecedores[i].telefone,
+               fornecedores[i].email);
     }
-    if (!encontrados)
-        printf("Nenhum fornecedor cadastrado.\n");
+}
+
+/* retorna a posicao do fornecedor no vetor, ou -1 se nao existir */
+int buscarFornecedorPorId(int id)
+{
+    for (int i = 0; i < totalFornecedores; i++)
+    {
+        if (fornecedores[i].id == id)
+            return i;
+    }
+    return -1;
+}
+
+/* se o usuario so der enter, mantem o que ja estava */
+static void lerCampoOpcional(const char *mensagem, char *campo, int tamanho)
+{
+    char novoValor[TAM_EMAIL];
+
+    printf("%s", mensagem);
+    lerTexto(novoValor, tamanho);
+    if (strlen(novoValor) > 0)
+        strcpy(campo, novoValor);
 }
 
 void editarFornecedor(int id)
 {
-    int idx = buscarFornecedorPorId(id);
-    if (idx == -1)
+    int pos = buscarFornecedorPorId(id);
+    if (pos == -1)
     {
         printf("Fornecedor nao encontrado.\n");
         return;
     }
 
-    char buf[60];
-    Fornecedor *f = &fornecedores[idx];
+    printf("Editando fornecedor %d (%s)\n", fornecedores[pos].id, fornecedores[pos].nome);
+    printf("Aperte enter pra deixar como esta.\n");
 
-    printf("(Deixe vazio para manter o valor atual)\n");
+    printf("Nome atual: %s\n", fornecedores[pos].nome);
+    lerCampoOpcional("Novo nome: ", fornecedores[pos].nome, TAM_NOME_FORNECEDOR);
 
-    printf("Nome atual: %s\n", f->nome);
-    fornLerTexto("Novo nome: ", buf, sizeof buf);
-    if (buf[0])
-        strcpy(f->nome, buf);
+    printf("CNPJ atual: %s\n", fornecedores[pos].cnpj);
+    lerCampoOpcional("Novo CNPJ: ", fornecedores[pos].cnpj, TAM_CNPJ);
 
-    printf("CNPJ atual: %s\n", f->cnpj);
-    fornLerTexto("Novo CNPJ: ", buf, sizeof f->cnpj);
-    if (buf[0])
-        strcpy(f->cnpj, buf);
+    printf("Telefone atual: %s\n", fornecedores[pos].telefone);
+    lerCampoOpcional("Novo telefone: ", fornecedores[pos].telefone, TAM_TELEFONE);
 
-    printf("Telefone atual: %s\n", f->telefone);
-    fornLerTexto("Novo telefone: ", buf, sizeof f->telefone);
-    if (buf[0])
-        strcpy(f->telefone, buf);
-
-    printf("Email atual: %s\n", f->email);
-    fornLerTexto("Novo email: ", buf, sizeof buf);
-    if (buf[0])
-        strcpy(f->email, buf);
+    printf("Email atual: %s\n", fornecedores[pos].email);
+    lerCampoOpcional("Novo email: ", fornecedores[pos].email, TAM_EMAIL);
 
     printf("Fornecedor atualizado.\n");
 }
 
 void removerFornecedor(int id)
 {
-    int idx = buscarFornecedorPorId(id);
-    if (idx == -1)
+    int pos = buscarFornecedorPorId(id);
+    if (pos == -1)
     {
         printf("Fornecedor nao encontrado.\n");
         return;
     }
-    fornecedores[idx].ativo = 0;
+
+    if (fornecedorTemProdutos(id))
+    {
+        printf("Nao da pra remover, tem produto usando esse fornecedor.\n");
+        return;
+    }
+
+    for (int i = pos; i < totalFornecedores - 1; i++)
+    {
+        fornecedores[i] = fornecedores[i + 1];
+    }
+    totalFornecedores--;
+
     printf("Fornecedor removido.\n");
 }
 
@@ -154,13 +155,12 @@ void menuFornecedores(void)
             break;
         case 3:
         {
-            int id = lerInteiro("ID do fornecedor: ");
-            int idx = buscarFornecedorPorId(id);
-            if (idx == -1)
+            int pos = buscarFornecedorPorId(lerInteiro("ID do fornecedor: "));
+            if (pos == -1)
                 printf("Fornecedor nao encontrado.\n");
             else
-                printf("Fornecedor %d: %s (%s)\n", id,
-                       fornecedores[idx].nome, fornecedores[idx].telefone);
+                printf("Fornecedor %d: %s - %s\n", fornecedores[pos].id,
+                       fornecedores[pos].nome, fornecedores[pos].telefone);
             break;
         }
         case 4:

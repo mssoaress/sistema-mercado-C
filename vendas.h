@@ -10,7 +10,7 @@ typedef struct
 {
     int produtoId;
     int quantidade;
-    double precoUnitario;
+    float precoUnitario;
 } ItemVenda;
 
 typedef struct
@@ -20,7 +20,7 @@ typedef struct
     int formaPagamento;
     ItemVenda itens[MAX_ITENS_VENDA];
     int numItens;
-    double total;
+    float total;
     time_t data;
     int cancelada;
 } Venda;

@@ -1,6 +1,5 @@
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <time.h>
 #include "vendas.h"
 #include "produtos.h"
 #include "funcionarios.h"
@@ -22,50 +21,37 @@ static const char *nomePagamento(int forma)
     case 3:
         return "Pix";
     default:
-        return "?";
+        return "Invalido";
     }
 }
 
-static double vendaLerPreco(const char *msg)
-{
-    char buf[40];
-    printf("%s", msg);
-    if (fgets(buf, sizeof buf, stdin) == NULL)
-        return -1.0;
-    for (char *p = buf; *p; p++)
-        if (*p == ',')
-            *p = '.';
-
-    char *fim;
-    double v = strtod(buf, &fim);
-    if (fim == buf)
-        return -1.0;
-    return v;
-}
-
-static int indiceVenda(int id)
+static int buscarVendaPorId(int id)
 {
     for (int i = 0; i < totalVendas; i++)
+    {
         if (vendas[i].id == id)
             return i;
+    }
     return -1;
 }
 
-static int quantidadeNoCarrinho(const Venda *v, int produtoId)
+/* quanto desse produto ja foi colocado na venda, pra nao passar do estoque */
+static int quantidadeNaVenda(Venda *v, int produtoId)
 {
     int soma = 0;
     for (int i = 0; i < v->numItens; i++)
+    {
         if (v->itens[i].produtoId == produtoId)
             soma += v->itens[i].quantidade;
+    }
     return soma;
 }
 
-static void imprimirData(time_t t)
+static void mostrarData(time_t data)
 {
-    char buf[32];
-    struct tm *info = localtime(&t);
-    strftime(buf, sizeof buf, "%d/%m/%Y %H:%M", info);
-    printf("%s", buf);
+    char texto[20];
+    strftime(texto, sizeof(texto), "%d/%m/%Y %H:%M", localtime(&data));
+    printf("%s", texto);
 }
 
 void registrarVenda(void)
@@ -76,18 +62,20 @@ void registrarVenda(void)
         return;
     }
 
-    Venda v;
-    memset(&v, 0, sizeof v);
+    Venda nova;
+    nova.numItens = 0;
+    nova.total = 0;
+    nova.cancelada = 0;
 
-    v.funcionarioId = lerInteiro("ID do funcionario (operador): ");
-    if (buscarFuncionarioPorId(v.funcionarioId) == -1)
+    nova.funcionarioId = lerInteiro("ID do funcionario: ");
+    if (buscarFuncionarioPorId(nova.funcionarioId) == -1)
     {
         printf("Funcionario nao encontrado.\n");
         return;
     }
 
-    printf("\n--- Adicione os itens (ID 0 para finalizar) ---\n");
-    while (v.numItens < MAX_ITENS_VENDA)
+    printf("\nAdicione os produtos (digite 0 no ID pra terminar)\n");
+    while (nova.numItens < MAX_ITENS_VENDA)
     {
         int produtoId = lerInteiro("ID do produto: ");
         if (produtoId == 0)
@@ -99,66 +87,59 @@ void registrarVenda(void)
             continue;
         }
 
-        int qtd = lerInteiro("Quantidade: ");
-        if (qtd <= 0)
+        int quantidade = lerInteiroPositivo("Quantidade: ");
+
+        int disponivel = estoqueQuantidade(produtoId) - quantidadeNaVenda(&nova, produtoId);
+        if (quantidade > disponivel)
         {
-            printf("Quantidade invalida.\n");
+            printf("Estoque insuficiente, so tem %d.\n", disponivel);
             continue;
         }
 
-        int disponivel = estoqueQuantidade(produtoId) - quantidadeNoCarrinho(&v, produtoId);
-        if (qtd > disponivel)
-        {
-            printf("Estoque insuficiente (disponivel: %d).\n", disponivel);
-            continue;
-        }
+        float preco = precoDoProduto(produtoId);
 
-        /* Se sua struct Produto tiver preco, troque esta linha por ele */
-        double preco = vendaLerPreco("Preco unitario: R$ ");
-        if (preco < 0)
-        {
-            printf("Preco invalido.\n");
-            continue;
-        }
+        nova.itens[nova.numItens].produtoId = produtoId;
+        nova.itens[nova.numItens].quantidade = quantidade;
+        nova.itens[nova.numItens].precoUnitario = preco;
+        nova.numItens++;
+        nova.total += quantidade * preco;
 
-        ItemVenda *it = &v.itens[v.numItens++];
-        it->produtoId = produtoId;
-        it->quantidade = qtd;
-        it->precoUnitario = preco;
-        v.total += qtd * preco;
-
-        printf("Item adicionado. Subtotal da venda: R$ %.2f\n", v.total);
+        printf("Adicionado: %d x R$ %.2f. Total ate agora: R$ %.2f\n", quantidade, preco, nova.total);
     }
 
-    if (v.numItens == 0)
+    if (nova.numItens == 0)
     {
-        printf("Venda vazia, cancelada.\n");
+        printf("Nenhum produto adicionado, venda cancelada.\n");
         return;
     }
 
-    do
+    printf("1 - Dinheiro\n2 - Cartao\n3 - Pix\n");
+    nova.formaPagamento = lerInteiro("Forma de pagamento: ");
+    while (nova.formaPagamento < 1 || nova.formaPagamento > 3)
     {
-        printf("Pagamento: 1-Dinheiro 2-Cartao 3-Pix\n");
-        v.formaPagamento = lerInteiro("Forma de pagamento: ");
-    } while (v.formaPagamento < 1 || v.formaPagamento > 3);
+        printf("Opcao invalida.\n");
+        nova.formaPagamento = lerInteiro("Forma de pagamento: ");
+    }
 
-    printf("\nTotal a pagar: R$ %.2f (%s)\n", v.total, nomePagamento(v.formaPagamento));
-    if (lerInteiro("Confirmar venda? (1-Sim / 0-Nao): ") != 1)
+    printf("\nTotal: R$ %.2f no %s\n", nova.total, nomePagamento(nova.formaPagamento));
+    if (lerInteiro("Confirmar venda? (1 - Sim / 0 - Nao): ") != 1)
     {
         printf("Venda cancelada.\n");
         return;
     }
 
-    /* Baixa no estoque (ja validado acima) */
-    for (int i = 0; i < v.numItens; i++)
-        estoqueBaixar(v.itens[i].produtoId, v.itens[i].quantidade);
+    for (int i = 0; i < nova.numItens; i++)
+    {
+        estoqueBaixar(nova.itens[i].produtoId, nova.itens[i].quantidade);
+    }
 
-    v.id = proximoId++;
-    v.data = time(NULL);
-    v.cancelada = 0;
-    vendas[totalVendas++] = v;
+    nova.id = proximoId++;
+    nova.data = time(NULL);
 
-    printf("Venda %d registrada com sucesso.\n", v.id);
+    vendas[totalVendas] = nova;
+    totalVendas++;
+
+    printf("Venda %d registrada.\n", nova.id);
 }
 
 void listarVendas(void)
@@ -169,74 +150,96 @@ void listarVendas(void)
         return;
     }
 
-    printf("\n%-5s %-17s %-6s %-6s %-10s %-12s %s\n",
-           "ID", "Data", "Func.", "Itens", "Pagamento", "Total", "Status");
+    printf("\n%-4s %-17s %-12s %-6s %-10s %-12s %s\n",
+           "ID", "Data", "Funcionario", "Itens", "Pagamento", "Total", "Status");
     for (int i = 0; i < totalVendas; i++)
     {
-        const Venda *v = &vendas[i];
-        printf("%-5d ", v->id);
-        imprimirData(v->data);
-        printf("   %-6d %-6d %-10s R$ %-9.2f %s\n",
-               v->funcionarioId, v->numItens, nomePagamento(v->formaPagamento),
-               v->total, v->cancelada ? "CANCELADA" : "OK");
+        printf("%-4d ", vendas[i].id);
+        mostrarData(vendas[i].data);
+        printf("  %-12d %-6d %-10s R$ %-9.2f %s\n",
+               vendas[i].funcionarioId,
+               vendas[i].numItens,
+               nomePagamento(vendas[i].formaPagamento),
+               vendas[i].total,
+               vendas[i].cancelada ? "Cancelada" : "OK");
     }
 }
 
 void detalharVenda(int id)
 {
-    int idx = indiceVenda(id);
-    if (idx == -1)
+    int pos = buscarVendaPorId(id);
+    if (pos == -1)
     {
         printf("Venda nao encontrada.\n");
         return;
     }
 
-    const Venda *v = &vendas[idx];
-    printf("\n=== Venda %d ===\nData: ", v->id);
-    imprimirData(v->data);
-    printf("\nFuncionario: %d\nPagamento: %s\nStatus: %s\n",
-           v->funcionarioId, nomePagamento(v->formaPagamento),
-           v->cancelada ? "CANCELADA" : "Concluida");
+    Venda *v = &vendas[pos];
 
-    printf("\n%-10s %-6s %-12s %s\n", "Produto", "Qtd", "Unitario", "Subtotal");
+    printf("\nVenda %d\n", v->id);
+    printf("Data: ");
+    mostrarData(v->data);
+    printf("\nFuncionario: %d\n", v->funcionarioId);
+    printf("Pagamento: %s\n", nomePagamento(v->formaPagamento));
+    if (v->cancelada)
+        printf("Status: Cancelada\n");
+    else
+        printf("Status: OK\n");
+
+    printf("\n%-10s %-6s %-12s %s\n", "Produto", "Qtd", "Preco", "Subtotal");
     for (int i = 0; i < v->numItens; i++)
+    {
         printf("%-10d %-6d R$ %-9.2f R$ %.2f\n",
-               v->itens[i].produtoId, v->itens[i].quantidade,
+               v->itens[i].produtoId,
+               v->itens[i].quantidade,
                v->itens[i].precoUnitario,
                v->itens[i].quantidade * v->itens[i].precoUnitario);
+    }
 
-    printf("\nTOTAL: R$ %.2f\n", v->total);
+    printf("\nTotal: R$ %.2f\n", v->total);
 }
 
 void cancelarVenda(int id)
 {
-    int idx = indiceVenda(id);
-    if (idx == -1)
+    int pos = buscarVendaPorId(id);
+    if (pos == -1)
     {
         printf("Venda nao encontrada.\n");
         return;
     }
 
-    Venda *v = &vendas[idx];
-    if (v->cancelada)
+    if (vendas[pos].cancelada)
     {
-        printf("Esta venda ja foi cancelada.\n");
+        printf("Essa venda ja foi cancelada.\n");
         return;
     }
 
-    /* Devolve os itens ao estoque */
-    for (int i = 0; i < v->numItens; i++)
-        estoqueAdicionar(v->itens[i].produtoId, v->itens[i].quantidade);
+    /* se algum produto foi removido nao tem como devolver pro estoque */
+    for (int i = 0; i < vendas[pos].numItens; i++)
+    {
+        if (buscarProdutoPorId(vendas[pos].itens[i].produtoId) == -1)
+        {
+            printf("Nao da pra cancelar, o produto %d foi removido.\n", vendas[pos].itens[i].produtoId);
+            return;
+        }
+    }
 
-    v->cancelada = 1;
-    printf("Venda %d cancelada e estoque restaurado.\n", id);
+    /* os produtos voltam pro estoque */
+    for (int i = 0; i < vendas[pos].numItens; i++)
+    {
+        estoqueAdicionar(vendas[pos].itens[i].produtoId, vendas[pos].itens[i].quantidade);
+    }
+
+    vendas[pos].cancelada = 1;
+    printf("Venda %d cancelada.\n", id);
 }
 
 void relatorioVendas(void)
 {
-    int validas = 0, canceladas = 0;
-    double faturamento = 0.0;
-    double porPagamento[4] = {0};
+    int concluidas = 0;
+    int canceladas = 0;
+    float faturamento = 0;
+    float dinheiro = 0, cartao = 0, pix = 0;
 
     for (int i = 0; i < totalVendas; i++)
     {
@@ -245,20 +248,27 @@ void relatorioVendas(void)
             canceladas++;
             continue;
         }
-        validas++;
+
+        concluidas++;
         faturamento += vendas[i].total;
-        porPagamento[vendas[i].formaPagamento] += vendas[i].total;
+
+        if (vendas[i].formaPagamento == 1)
+            dinheiro += vendas[i].total;
+        else if (vendas[i].formaPagamento == 2)
+            cartao += vendas[i].total;
+        else
+            pix += vendas[i].total;
     }
 
-    printf("\n--- RELATORIO DE VENDAS ---\n");
-    printf("Vendas concluidas: %d\n", validas);
+    printf("\n----- RELATORIO DE VENDAS -----\n");
+    printf("Vendas concluidas: %d\n", concluidas);
     printf("Vendas canceladas: %d\n", canceladas);
-    printf("Faturamento total: R$ %.2f\n", faturamento);
-    if (validas > 0)
-        printf("Ticket medio:      R$ %.2f\n", faturamento / validas);
-    printf("  Dinheiro: R$ %.2f\n", porPagamento[1]);
-    printf("  Cartao:   R$ %.2f\n", porPagamento[2]);
-    printf("  Pix:      R$ %.2f\n", porPagamento[3]);
+    printf("Faturamento: R$ %.2f\n", faturamento);
+    if (concluidas > 0)
+        printf("Media por venda: R$ %.2f\n", faturamento / concluidas);
+    printf("Dinheiro: R$ %.2f\n", dinheiro);
+    printf("Cartao: R$ %.2f\n", cartao);
+    printf("Pix: R$ %.2f\n", pix);
 }
 
 void menuVendas(void)

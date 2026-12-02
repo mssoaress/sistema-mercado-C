@@ -69,6 +69,12 @@ float lerValorPositivo(const char *mensagem)
     {
         printf("%s", mensagem);
         lerTexto(linha, sizeof(linha));
+
+        /* aceita 4,99 alem de 4.99 */
+        char *virgula = strchr(linha, ',');
+        if (virgula != NULL)
+            *virgula = '.';
+
         if (sscanf(linha, "%f", &valor) == 1 && valor > 0)
             return valor;
         printf("Valor invalido, digite um numero maior que zero.\n");
